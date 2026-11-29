@@ -1,0 +1,19 @@
+# Arquivos gerados pelo build
+target/
+
+# Banco H2 criado em tempo de execução
+data/
+*.mv.db
+*.trace.db
+
+# Configurações de IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
