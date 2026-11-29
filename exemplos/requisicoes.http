@@ -1,0 +1,164 @@
+# Roteiro de demonstração da BioCatálogo API.
+# Compatível com a extensão REST Client (VS Code) e com o HTTP Client (IntelliJ IDEA).
+# Execute as requisições de cima para baixo, com a API rodando e o banco vazio.
+
+### 1. Criar organismo (Homo sapiens, id 1)
+POST http://localhost:8080/organismos
+Content-Type: application/json
+
+{
+  "nomeCientifico": "Homo sapiens",
+  "nomeComum": "Humano",
+  "grupo": "EUKARYA"
+}
+
+### 2. Criar organismo (Escherichia coli, id 2)
+POST http://localhost:8080/organismos
+Content-Type: application/json
+
+{
+  "nomeCientifico": "Escherichia coli",
+  "grupo": "BACTERIA"
+}
+
+### 3. Criar sequência de proteína (id 1)
+POST http://localhost:8080/sequencias
+Content-Type: application/json
+
+{
+  "tipo": "PROTEINA",
+  "codigoAcesso": "PROT-001",
+  "descricao": "Insulina humana, cadeia A",
+  "residuos": "GIVEQCCTSICSLYQLENYCN",
+  "organismoId": 1
+}
+
+### 4. Criar sequência de DNA (id 2)
+POST http://localhost:8080/sequencias
+Content-Type: application/json
+
+{
+  "tipo": "DNA",
+  "codigoAcesso": "DNA-001",
+  "descricao": "Fragmento ilustrativo de DNA",
+  "residuos": "ATGGCCATTGTAATGGGCCGCTGAAAGGGTGCCCGATAG",
+  "organismoId": 2
+}
+
+### 5. Criar sequência de RNA (id 3)
+POST http://localhost:8080/sequencias
+Content-Type: application/json
+
+{
+  "tipo": "RNA",
+  "codigoAcesso": "RNA-001",
+  "descricao": "Fragmento ilustrativo de RNA",
+  "residuos": "AUGGCCAUUGUAAUG",
+  "organismoId": 2
+}
+
+### 6. Criar estudo (id 1)
+POST http://localhost:8080/estudos
+Content-Type: application/json
+
+{
+  "titulo": "Caracterização da insulina",
+  "descricao": "Estudo de exemplo",
+  "pesquisadorResponsavel": "Pesquisadora Exemplo",
+  "dataInicio": "2026-03-01"
+}
+
+### 7. Criar estudo (id 2)
+POST http://localhost:8080/estudos
+Content-Type: application/json
+
+{
+  "titulo": "Conteúdo GC em fragmentos bacterianos",
+  "pesquisadorResponsavel": "Pesquisador Exemplo",
+  "dataInicio": "2026-08-10"
+}
+
+### 8. Vincular a sequência 1 ao estudo 1 (N..N)
+PUT http://localhost:8080/estudos/1/sequencias/1
+
+### 9. Vincular a sequência 2 ao estudo 1
+PUT http://localhost:8080/estudos/1/sequencias/2
+
+### 10. Vincular a sequência 2 ao estudo 2
+PUT http://localhost:8080/estudos/2/sequencias/2
+
+### 11. Listar organismos
+GET http://localhost:8080/organismos
+
+### 12. Buscar uma sequência com suas métricas
+GET http://localhost:8080/sequencias/2
+
+### 13. Listar as sequências de um organismo (1..N)
+GET http://localhost:8080/organismos/2/sequencias
+
+### 14. Listar as sequências de um estudo (N..N)
+GET http://localhost:8080/estudos/1/sequencias
+
+### 15. Listar os estudos de uma sequência (N..N)
+GET http://localhost:8080/sequencias/2/estudos
+
+### 16. Atualizar organismo
+PUT http://localhost:8080/organismos/2
+Content-Type: application/json
+
+{
+  "nomeCientifico": "Escherichia coli",
+  "nomeComum": "E. coli",
+  "grupo": "BACTERIA"
+}
+
+### 17. Atualizar sequência
+PUT http://localhost:8080/sequencias/3
+Content-Type: application/json
+
+{
+  "tipo": "RNA",
+  "codigoAcesso": "RNA-001",
+  "descricao": "Fragmento de RNA revisado",
+  "residuos": "AUGGCCAUUGUAAUGGGC",
+  "organismoId": 2
+}
+
+### 18. Atualizar estudo
+PUT http://localhost:8080/estudos/2
+Content-Type: application/json
+
+{
+  "titulo": "Conteúdo GC em Escherichia coli",
+  "pesquisadorResponsavel": "Pesquisador Exemplo",
+  "dataInicio": "2026-08-10"
+}
+
+### 19. Erro esperado 400: símbolo inválido para DNA
+POST http://localhost:8080/sequencias
+Content-Type: application/json
+
+{
+  "tipo": "DNA",
+  "codigoAcesso": "DNA-ERRO",
+  "residuos": "ATGXXX",
+  "organismoId": 1
+}
+
+### 20. Erro esperado 409: organismo com sequências não pode ser removido
+DELETE http://localhost:8080/organismos/1
+
+### 21. Erro esperado 404: recurso inexistente
+GET http://localhost:8080/estudos/999
+
+### 22. Desvincular a sequência 1 do estudo 1
+DELETE http://localhost:8080/estudos/1/sequencias/1
+
+### 23. Remover estudo
+DELETE http://localhost:8080/estudos/2
+
+### 24. Remover sequência
+DELETE http://localhost:8080/sequencias/1
+
+### 25. Remover organismo, agora sem sequências
+DELETE http://localhost:8080/organismos/1
