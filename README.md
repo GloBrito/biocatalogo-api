@@ -5,7 +5,7 @@ API REST em Java para catalogar **organismos**, suas **sequências biológicas**
 Autora: Glória Felix de Brito
 
 ## Sumário
-
+- [Como o projeto funciona](#como-o-projeto-funciona)
 - [Tecnologias](#tecnologias)
 - [Modelo de dados](#modelo-de-dados)
 - [Orientação a objetos](#orientação-a-objetos)
@@ -18,6 +18,102 @@ Autora: Glória Felix de Brito
 - [Exemplos de uso](#exemplos-de-uso)
 - [Respostas de erro](#respostas-de-erro)
 - [Solução de problemas](#solução-de-problemas)
+
+## Como o projeto funciona
+
+> Primeiro contato com o projeto? Comece por aqui.
+
+A BioCatálogo API funciona como o **caderno de registros de um laboratório**: ela guarda os organismos estudados, as sequências biológicas obtidas de cada um e os estudos que analisam essas sequências.
+
+Ela não tem telas. Quem a utiliza (uma pessoa pelo terminal ou outro sistema) envia **requisições HTTP** e recebe respostas no formato **JSON**.
+
+### Os três cadastros
+
+| Cadastro | O que representa | Como se relaciona |
+|---|---|---|
+| Organismo | O ser vivo (ou vírus) de origem | Pode ter várias sequências |
+| Sequência | Um trecho de DNA, RNA ou proteína | Pertence a um organismo e pode participar de vários estudos |
+| Estudo | Uma pesquisa | Pode analisar várias sequências |
+
+### Fluxo de uso
+
+Como alguns cadastros dependem de outros, a ordem recomendada é:
+
+1. **Cadastrar um organismo** (`POST /organismos`) e anotar o `id` devolvido.
+2. **Cadastrar uma sequência** (`POST /sequencias`), informando esse número em `organismoId`. A resposta já traz as métricas calculadas.
+3. **Cadastrar um estudo** (`POST /estudos`).
+4. **Vincular a sequência ao estudo** (`PUT /estudos/{id}/sequencias/{sequenciaId}`).
+5. **Consultar os relacionamentos**, por exemplo com `GET /estudos/{id}/sequencias`.
+
+Os comandos prontos estão em [Exemplos de uso](#exemplos-de-uso).
+
+### O caminho de uma requisição
+
+O código é dividido em camadas, cada uma com uma responsabilidade. Continuando a analogia do laboratório:
+
+| Camada | Na analogia | Responsabilidade |
+|---|---|---|
+| `Router` | Recepção | Descobre quem deve atender o pedido |
+| `Controller` | Atendente | Recebe o pedido e monta a resposta |
+| `Service` | Analista | Aplica as regras de negócio |
+| `Model` | Protocolo | Garante que os dados de cada objeto são válidos |
+| `Repository` | Arquivista | Grava e busca as informações no banco |
+
+Veja o que acontece quando uma sequência é cadastrada:
+
+```mermaid
+sequenceDiagram
+    actor C as Cliente
+    participant R as Router
+    participant Ct as Controller
+    participant S as SequenciaService
+    participant Rp as Repositórios
+    participant DB as Banco H2
+
+    C->>R: POST /sequencias (JSON)
+    R->>Ct: encaminha a requisição
+    Ct->>S: criar(dados)
+    S->>S: monta o objeto e valida os campos
+    S->>Rp: o organismo existe? o código já foi usado?
+    Rp->>DB: SELECT
+    DB-->>Rp: resultado
+    Rp-->>S: resultado
+    S->>Rp: salvar(sequência)
+    Rp->>DB: INSERT
+    DB-->>Rp: id gerado
+    Rp-->>S: sequência com id
+    S-->>Ct: sequência salva
+    Ct->>Ct: monta a resposta com as métricas
+    Ct-->>R: status 201 e dados
+    R-->>C: resposta em JSON
+```
+
+Passo a passo:
+
+1. O `Router` reconhece a rota `POST /sequencias` e aciona o método de criação do `CrudController`.
+2. O JSON recebido é convertido em um objeto `SequenciaRequest`.
+3. O `SequenciaService` pede à `SequenciaFactory` o objeto adequado: `SequenciaDna`, `SequenciaRna` ou `SequenciaProteina`. Na criação, os campos e os símbolos da sequência são conferidos.
+4. O serviço verifica se o organismo existe e se o código de acesso ainda não foi usado.
+5. O repositório grava a sequência no H2 e recebe o `id` gerado.
+6. Para montar a resposta, a sequência calcula as próprias métricas com `calcularMetricas()`. Cada tipo calcula de um jeito (polimorfismo), e esses valores **não são gravados** no banco.
+7. A API responde com o status `201 Created` e os dados em JSON.
+
+Se uma etapa falhar, o fluxo é interrompido: a aplicação lança uma exceção e o `Router` a transforma em uma [resposta de erro](#respostas-de-erro) com o status adequado.
+
+Organismos e estudos seguem um caminho parecido, pois reaproveitam as classes `CrudController`, `CrudService` e `JdbcCrudRepository`.
+
+### O que acontece ao iniciar a aplicação
+
+A classe `App`:
+
+1. lê as configurações (porta e caminho do banco);
+2. abre o banco H2 e cria as tabelas que ainda não existem;
+3. cria os repositórios, serviços e controladores, conectando uns aos outros;
+4. registra as rotas e inicia o servidor.
+
+### Por onde começar a ler o código
+
+`App` → `SequenciaController` → `CrudController` → `CrudService` → `SequenciaService` → `Sequencia` → `JdbcSequenciaRepository`
 
 ## Tecnologias
 
@@ -230,6 +326,8 @@ curl http://localhost:8080/organismos
 ```
 
 Com o banco vazio, a resposta é `[]`.
+
+![Captura de tela de 2026-11-30 13-10-42.png](../../../../Imagens/Capturas%20de%20tela/Captura%20de%20tela%20de%202026-11-30%2013-10-42.png)
 
 ### 5. Encerrar
 
