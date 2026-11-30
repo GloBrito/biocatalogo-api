@@ -327,7 +327,7 @@ curl http://localhost:8080/organismos
 
 Com o banco vazio, a resposta é `[]`.
 
-![Captura de tela de 2026-11-30 13-10-42.png](../../../../Imagens/Capturas%20de%20tela/Captura%20de%20tela%20de%202026-11-30%2013-10-42.png)
+![Resposta da API ao consultar organismos](docs/images/api-lista-organismos-vazia.png)
 
 ### 5. Encerrar
 
